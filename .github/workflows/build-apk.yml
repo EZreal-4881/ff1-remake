@@ -1,0 +1,75 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+
+      - name: Setup Java JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+
+      - name: Install Dependencies
+        run: npm install
+
+      - name: Generate Android Project & Sync
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Force Landscape & Fullscreen in Android Config
+        run: |
+          python3 - << 'EOF'
+          manifest_path = "android/app/src/main/AndroidManifest.xml"
+          with open(manifest_path, "r", encoding="utf-8") as f:
+              manifest = f.read()
+          if "screenOrientation" not in manifest:
+              manifest = manifest.replace(
+                  "<activity",
+                  '<activity\n            android:screenOrientation="sensorLandscape"',
+                  1
+              )
+          with open(manifest_path, "w", encoding="utf-8") as f:
+              f.write(manifest)
+
+          styles_path = "android/app/src/main/res/values/styles.xml"
+          with open(styles_path, "r", encoding="utf-8") as f:
+              styles = f.read()
+          if "windowFullscreen" not in styles:
+              styles = styles.replace(
+                  "</style>",
+                  '    <item name="android:windowFullscreen">true</item>\n    </style>',
+                  1
+              )
+          with open(styles_path, "w", encoding="utf-8") as f:
+              f.write(styles)
+          print("Patched AndroidManifest.xml and styles.xml for Landscape Fullscreen.")
+          EOF
+
+      - name: Build Android Debug APK
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Upload APK Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ff1-remake-m1-debug-apk
+          path: android/app/build/outputs/apk/debug/app-debug.apk

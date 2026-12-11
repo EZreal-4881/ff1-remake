@@ -1,0 +1,16 @@
+{
+  "appId": "com.zaskia3d.ff1remake",
+  "appName": "FF1 Remake FFXV",
+  "webDir": "www",
+  "bundledWebRuntime": false,
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 1000
+    }
+  },
+  "android": {
+    "allowMixedContent": true,
+    "screenOrientation": "landscape",
+    "immersiveMode": true
+  }
+}

@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>FF1 FFXV Remake - Milestone 1</title>
+    <link rel="stylesheet" href="css/ui.css">
+</head>
+<body>
+    <div id="gameContainer">
+        <canvas id="gameCanvas" width="480" height="270"></canvas>
+
+        <div id="uiOverlay">
+            <div id="partyHUD">
+                <div class="party-member active" data-index="0" id="hud-0">
+                    <div class="avatar warrior">W</div>
+                    <div class="bars">
+                        <div class="name">WARRIOR</div>
+                        <div class="bar-container hp"><div class="fill" id="hp-0" style="width: 100%"></div></div>
+                        <div class="bar-container mp"><div class="fill" id="mp-0" style="width: 100%"></div></div>
+                    </div>
+                </div>
+                <div class="party-member" data-index="1" id="hud-1">
+                    <div class="avatar thief">T</div>
+                    <div class="bars">
+                        <div class="name">THIEF</div>
+                        <div class="bar-container hp"><div class="fill" id="hp-1" style="width: 100%"></div></div>
+                        <div class="bar-container mp"><div class="fill" id="mp-1" style="width: 100%"></div></div>
+                    </div>
+                </div>
+                <div class="party-member" data-index="2" id="hud-2">
+                    <div class="avatar black">BM</div>
+                    <div class="bars">
+                        <div class="name">B. MAGE</div>
+                        <div class="bar-container hp"><div class="fill" id="hp-2" style="width: 100%"></div></div>
+                        <div class="bar-container mp"><div class="fill" id="mp-2" style="width: 100%"></div></div>
+                    </div>
+                </div>
+                <div class="party-member" data-index="3" id="hud-3">
+                    <div class="avatar white">WM</div>
+                    <div class="bars">
+                        <div class="name">W. MAGE</div>
+                        <div class="bar-container hp"><div class="fill" id="hp-3" style="width: 100%"></div></div>
+                        <div class="bar-container mp"><div class="fill" id="mp-3" style="width: 100%"></div></div>
+                    </div>
+                </div>
+            </div>
+
+            <div id="topBar">
+                <div id="objective">CH. 0 ARENA - WAVE 1</div>
+                <div id="fpsCounter">60 FPS</div>
+            </div>
+
+            <div id="joystickZone">
+                <div id="joystickBase">
+                    <div id="joystickStick"></div>
+                </div>
+            </div>
+
+            <div id="actionButtons">
+                <button id="btnWarp" class="action-btn warp">WARP</button>
+                <div class="row-lower">
+                    <button id="btnDodge" class="action-btn dodge">DODGE</button>
+                    <button id="btnAttack" class="action-btn attack">ATTACK</button>
+                </div>
+            </div>
+
+            <button id="btnTactical">CMD</button>
+        </div>
+    </div>
+
+    <script type="module" src="js/main.js"></script>
+</body>
+</html>
