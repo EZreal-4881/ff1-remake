@@ -2,17 +2,28 @@ import { GameState, calcDamage } from '../core/state.js';
 import { Input } from '../core/input.js';
 import { AudioEngine } from '../core/audio.js';
 import { Camera } from '../core/camera.js';
+import { MapManager } from '../world/map.js';
+import { Dialog } from '../world/dialog.js';
+import { ShopUI } from '../ui/shop.js';
 
 export const Actions = {
     update(dt) {
         const hero = GameState.getActiveHero();
         if (!hero || hero.state === 'KO' || hero.state === 'DANGER') return;
 
+        // Interact button (NPC / Revive Danger Ally)
+        if (Input.consumeInteract()) {
+            this.handleInteract(hero);
+            return;
+        }
+
+        const isSafe = GameState.mapData?.safeZone;
+
         if (hero.stateTimer > 0) {
             hero.stateTimer -= dt;
             if (hero.stateTimer <= 0) {
                 if (hero.state === 'WARP') {
-                    const target = GameState.getNearestEnemy(hero.x, hero.y, 26);
+                    const target = GameState.getNearestEnemy(hero.x, hero.y, 28);
                     if (target) {
                         const dmg = calcDamage(hero.atk, 1.5, target.def);
                         target.takeDamage(dmg);
@@ -26,20 +37,81 @@ export const Actions = {
         }
 
         if (hero.state === 'IDLE' || hero.state === 'WALK') {
-            if (Input.btnWarp && hero.spendMp(18)) {
+            if (!isSafe && Input.btnWarp && hero.spendMp(18)) {
                 this.executeWarp(hero);
-            } else if (Input.btnDodge && hero.spendMp(8)) {
+            } else if (!isSafe && Input.btnDodge && hero.spendMp(8)) {
                 this.executeDodge(hero);
-            } else if (Input.btnAttack && hero.attackCooldown <= 0) {
+            } else if (!isSafe && Input.btnAttack && hero.attackCooldown <= 0) {
                 this.executeAttack(hero);
             } else {
                 this.handleMovement(hero, dt);
             }
         } else if (hero.state === 'DODGE' || hero.state === 'WARP') {
-            hero.x += hero.vx * dt;
-            hero.y += hero.vy * dt;
-            this.clampToArena(hero);
+            this.moveWithCollision(hero, hero.vx * dt, hero.vy * dt);
         }
+    },
+
+    handleInteract(hero) {
+        // 1. Revive nearby DANGER ally
+        const dangerAlly = GameState.party.find(
+            p => p !== hero && p.state === 'DANGER' && Math.hypot(p.x - hero.x, p.y - hero.y) < 30
+        );
+        if (dangerAlly) {
+            dangerAlly.heal(Math.round(dangerAlly.maxHp * 0.35), true);
+            AudioEngine.play('heal');
+            return;
+        }
+
+        // 2. Talk to nearest NPC
+        const npc = GameState.getNearestNpc(hero.x, hero.y, 34);
+        if (!npc) return;
+
+        if (npc.action === 'inn') {
+            Dialog.open(npc.name, npc.lines, () => ShopUI.open('inn'));
+        } else if (npc.action === 'shop') {
+            Dialog.open(npc.name, npc.lines, () => ShopUI.open('item'));
+        } else if (npc.action === 'king_quest') {
+            if (!GameState.storyFlags.metKing) {
+                Dialog.open('Raja Cornelia', [
+                    'Akhirnya kalian datang, para Warriors of Light! Empat Kristal di tangan kalian adalah bukti ramalan Lukahn.',
+                    'Putriku Sarah telah diculik oleh Garland, mantan ksatria terbaik kami. Ia membawanya ke Kuil Chaos di sebelah utara!',
+                    'Terimalah bekal 150 Gil ini untuk membeli senjata dan Potion di kota. Tolong selamatkan Putri Sarah!'
+                ], () => {
+                    GameState.storyFlags.metKing = true;
+                    GameState.gil += 150;
+                    AudioEngine.play('coin');
+                    GameState.updateObjectiveUI();
+                    GameState.showToast('Misi Utama diterima! +150 Gil');
+                    GameState.showBanter('B. MAGE: Garland di Kuil Chaos Utara... Ayo siapkan perlengkapan di toko kota dulu.');
+                });
+            } else {
+                Dialog.open('Raja Cornelia', [
+                    'Kuil Chaos berada di ujung Dataran Utara, di seberang jembatan sungai.',
+                    'Berhati-hatilah menghadapi Goblin di perjalanan. Harapan Cornelia ada di tangan kalian!'
+                ]);
+            }
+        } else if (npc.action === 'shrine_teaser') {
+            if (!GameState.storyFlags.metKing) {
+                Dialog.open('Gerbang Kuil Chaos', [
+                    'Aura gelap menyelimuti reruntuhan di balik gerbang ini.',
+                    'Sebaiknya kita menemui Raja Cornelia di Kastil terlebih dahulu sebelum masuk!'
+                ]);
+            } else {
+                Dialog.open('Gerbang Kuil Chaos', [
+                    'Di balik gerbang batu ini adalah ruang tempat Garland menyekap Putri Sarah.',
+                    '(Dungeon Kuil Chaos & Pertarungan Boss Garland akan dibuka di Milestone 3/4!)'
+                ]);
+            }
+        } else {
+            Dialog.open(npc.name, npc.lines);
+        }
+    },
+
+    moveWithCollision(hero, dx, dy) {
+        const nx = hero.x + dx;
+        const ny = hero.y + dy;
+        if (!MapManager.isSolid(nx, hero.y)) hero.x = nx;
+        if (!MapManager.isSolid(hero.x, ny)) hero.y = ny;
     },
 
     handleMovement(hero, dt) {
@@ -47,15 +119,13 @@ export const Actions = {
             hero.state = 'WALK';
             hero.vx = Input.axisX * hero.speed;
             hero.vy = Input.axisY * hero.speed;
-            hero.x += hero.vx * dt;
-            hero.y += hero.vy * dt;
+            this.moveWithCollision(hero, hero.vx * dt, hero.vy * dt);
 
             if (Math.abs(Input.axisX) > Math.abs(Input.axisY)) {
                 hero.dir = Input.axisX > 0 ? 'RIGHT' : 'LEFT';
             } else {
                 hero.dir = Input.axisY > 0 ? 'DOWN' : 'UP';
             }
-            this.clampToArena(hero);
         } else {
             hero.state = 'IDLE';
             hero.vx = 0;
@@ -80,8 +150,8 @@ export const Actions = {
             AudioEngine.play('magic');
             const target = nearest || { x: hero.x + (hero.dir === 'RIGHT' ? 60 : hero.dir === 'LEFT' ? -60 : 0), y: hero.y + (hero.dir === 'DOWN' ? 60 : hero.dir === 'UP' ? -60 : 0) };
             const col = hero.jobKey === 'black_mage' ? '#ff9933' : '#a8e6ff';
-            const dmg = calcDamage(hero.mag, 0.75, 10);
-            GameState.spawnProjectile(hero.x, hero.y - 10, target, 170, col, dmg, 0);
+            const dmg = calcDamage(hero.mag, 0.78, 10);
+            GameState.spawnProjectile(hero.x, hero.y - 10, target, 175, col, dmg, 0);
             hero.mp = Math.min(hero.maxMp, hero.mp + 4);
             return;
         }
@@ -97,8 +167,7 @@ export const Actions = {
 
         for (const e of GameState.enemies) {
             if (e.state === 'DEAD') continue;
-            const dist = Math.hypot(e.x - hx, e.y - hy);
-            if (dist < hero.attackRange) {
+            if (Math.hypot(e.x - hx, e.y - hy) < hero.attackRange) {
                 const dmg = calcDamage(hero.atk, 1.0, e.def);
                 const angle = Math.atan2(e.y - hero.y, e.x - hero.x);
                 e.takeDamage(dmg, Math.cos(angle) * 6, Math.sin(angle) * 6);
@@ -133,7 +202,7 @@ export const Actions = {
         hero.invulnTimer = 0.24;
         AudioEngine.play('warp');
 
-        const target = GameState.getNearestEnemy(hero.x, hero.y, 180);
+        const target = GameState.getNearestEnemy(hero.x, hero.y, 175);
         if (target) {
             const dist = Math.hypot(target.x - hero.x, target.y - hero.y);
             const angle = Math.atan2(target.y - hero.y, target.x - hero.x);
@@ -147,13 +216,8 @@ export const Actions = {
             if (hero.dir === 'RIGHT') dx = 1;
             if (hero.dir === 'UP') dy = -1;
             if (hero.dir === 'DOWN') dy = 1;
-            hero.vx = dx * 260;
-            hero.vy = dy * 260;
+            hero.vx = dx * 250;
+            hero.vy = dy * 250;
         }
-    },
-
-    clampToArena(hero) {
-        hero.x = Math.max(24, Math.min(456, hero.x));
-        hero.y = Math.max(28, Math.min(236, hero.y));
     }
 };

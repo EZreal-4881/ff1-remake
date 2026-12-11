@@ -1,17 +1,31 @@
 import { GameState, calcDamage } from '../core/state.js';
 import { AudioEngine } from '../core/audio.js';
+import { MapManager } from '../world/map.js';
 
 export const AI = {
     update(dt) {
         const activeIdx = GameState.activeHeroIndex;
         const leader = GameState.getActiveHero();
+        if (!leader) return;
+
+        const isSafe = GameState.mapData?.safeZone;
 
         for (let i = 0; i < GameState.party.length; i++) {
             if (i === activeIdx) continue;
             const m = GameState.party[i];
             if (m.state === 'KO' || m.state === 'DANGER') continue;
 
-            const enemy = GameState.getNearestEnemy(m.x, m.y, 260);
+            // Safe Zone or out of combat: relaxed follow formation
+            if (isSafe || !GameState.inCombat) {
+                const offsetIdx = i < activeIdx ? i + 1 : i;
+                const tx = leader.x + (offsetIdx - 2) * 14;
+                const ty = leader.y + 14;
+                this.moveToward(m, tx, ty, 16, dt);
+                continue;
+            }
+
+            // Combat mode: only attack alerted enemies
+            const enemy = GameState.getNearestEnemy(m.x, m.y, 260, true);
 
             if (m.role === 'HEALER' && m.attackCooldown <= 0 && m.mp >= 18 && m.stasisTimer <= 0) {
                 const injured = GameState.party.find(
@@ -29,14 +43,13 @@ export const AI = {
             }
 
             if (!enemy) {
-                this.moveToward(m, leader.x + (i - 1.5) * 18, leader.y + 16, 22, dt);
+                this.moveToward(m, leader.x + (i - 1.5) * 16, leader.y + 14, 20, dt);
                 continue;
             }
 
             const dist = Math.hypot(enemy.x - m.x, enemy.y - m.y);
-
             if (m.role === 'RANGED_DPS' || m.role === 'HEALER') {
-                if (dist < 52) {
+                if (dist < 50) {
                     this.moveAway(m, enemy.x, enemy.y, dt);
                 } else if (dist > m.attackRange) {
                     this.moveToward(m, enemy.x, enemy.y, m.attackRange - 10, dt);
@@ -75,11 +88,18 @@ export const AI = {
         const dx = tx - m.x;
         const dy = ty - m.y;
         const dist = Math.hypot(dx, dy);
+        if (dist > 140) {
+            // Catch-up warp if stuck behind building
+            m.x = tx; m.y = ty;
+            return;
+        }
         if (dist > stopDist) {
             m.state = 'WALK';
-            const spd = m.speed * 0.92;
-            m.x = Math.max(24, Math.min(456, m.x + (dx / dist) * spd * dt));
-            m.y = Math.max(28, Math.min(236, m.y + (dy / dist) * spd * dt));
+            const spd = m.speed * 0.94;
+            const nx = m.x + (dx / dist) * spd * dt;
+            const ny = m.y + (dy / dist) * spd * dt;
+            if (!MapManager.isSolid(nx, m.y)) m.x = nx;
+            if (!MapManager.isSolid(m.x, ny)) m.y = ny;
             m.dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'RIGHT' : 'LEFT') : (dy > 0 ? 'DOWN' : 'UP');
         } else {
             m.state = 'IDLE';
@@ -92,7 +112,9 @@ export const AI = {
         const dist = Math.hypot(dx, dy) || 1;
         m.state = 'WALK';
         const spd = m.speed * 0.85;
-        m.x = Math.max(24, Math.min(456, m.x + (dx / dist) * spd * dt));
-        m.y = Math.max(28, Math.min(236, m.y + (dy / dist) * spd * dt));
+        const nx = m.x + (dx / dist) * spd * dt;
+        const ny = m.y + (dy / dist) * spd * dt;
+        if (!MapManager.isSolid(nx, m.y)) m.x = nx;
+        if (!MapManager.isSolid(m.x, ny)) m.y = ny;
     }
 };

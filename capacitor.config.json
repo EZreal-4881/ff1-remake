@@ -5,7 +5,7 @@
   "bundledWebRuntime": false,
   "plugins": {
     "SplashScreen": {
-      "launchShowDuration": 1000
+      "launchShowDuration": 800
     }
   },
   "android": {

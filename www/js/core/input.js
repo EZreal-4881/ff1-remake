@@ -4,6 +4,7 @@ export const Input = {
     btnAttack: false,
     btnDodge: false,
     btnWarp: false,
+    interactPressed: false,
 
     touchId: null,
     touchStart: { x: 0, y: 0 },
@@ -11,7 +12,12 @@ export const Input = {
     keys: {},
 
     init() {
-        window.addEventListener('keydown', (e) => { this.keys[e.code] = true; });
+        window.addEventListener('keydown', (e) => {
+            if (!this.keys[e.code] && (e.code === 'KeyE' || e.code === 'Space' || e.code === 'Enter')) {
+                this.interactPressed = true;
+            }
+            this.keys[e.code] = true;
+        });
         window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
 
         const jZone = document.getElementById('joystickZone');
@@ -69,6 +75,22 @@ export const Input = {
         setupBtn('btnAttack', 'btnAttack');
         setupBtn('btnDodge', 'btnDodge');
         setupBtn('btnWarp', 'btnWarp');
+
+        const btnInt = document.getElementById('btnInteract');
+        if (btnInt) {
+            btnInt.addEventListener('pointerdown', (e) => {
+                e.preventDefault();
+                this.interactPressed = true;
+            });
+        }
+    },
+
+    consumeInteract() {
+        if (this.interactPressed) {
+            this.interactPressed = false;
+            return true;
+        }
+        return false;
     },
 
     update() {

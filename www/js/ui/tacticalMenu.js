@@ -22,16 +22,15 @@ export const TacticalMenu = {
     init() {
         const ui = document.getElementById('uiOverlay');
         this.overlay = document.createElement('div');
-        this.overlay.id = 'tacticalOverlay';
+        this.overlay.className = 'modal-overlay';
         ui.appendChild(this.overlay);
 
         const btnCmd = document.getElementById('btnTactical');
-        if (btnCmd) {
-            btnCmd.addEventListener('click', () => this.toggle());
-        }
+        if (btnCmd) btnCmd.addEventListener('click', () => this.toggle());
     },
 
     toggle() {
+        if (GameState.modalOpen && !GameState.tacticalOpen) return;
         if (GameState.tacticalOpen) this.close();
         else this.open();
     },
@@ -56,7 +55,7 @@ export const TacticalMenu = {
             ? SPELLS.map(s => {
                 const disabled = hero.mp < s.mp || hero.stasisTimer > 0;
                 return `<button class="ff-item-btn" data-action="spell" data-id="${s.id}" ${disabled ? 'disabled' : ''}>
-                    <span>${s.name}</span><span class="ff-cost">${s.mp} MP</span>
+                    <span>${s.name}</span><span class="ff-cost mp">${s.mp} MP</span>
                 </button>`;
             }).join('')
             : ITEMS.map(it => {
@@ -91,18 +90,13 @@ export const TacticalMenu = {
 
     execute(action, id) {
         const hero = GameState.getActiveHero();
-
         if (action === 'spell') {
             const sp = SPELLS.find(s => s.id === id);
             if (!sp || !hero.spendMp(sp.mp)) return;
-
             if (sp.type === 'heal') {
                 const amt = Math.round((hero.mag + 15) * sp.mult);
                 GameState.party.forEach(p => {
-                    if (p.state !== 'KO') {
-                        p.heal(amt);
-                        GameState.spawnSlashEffect(p.x, p.y - 8, sp.color, 16);
-                    }
+                    if (p.state !== 'KO') { p.heal(amt); GameState.spawnSlashEffect(p.x, p.y - 8, sp.color, 16); }
                 });
                 AudioEngine.play('heal');
             } else if (sp.type === 'bolt') {
@@ -124,23 +118,14 @@ export const TacticalMenu = {
             }
         } else if (action === 'item') {
             if ((GameState.inventory[id] || 0) <= 0) return;
-            if (id === 'potion') {
-                hero.heal(100);
-                GameState.inventory.potion--;
-                AudioEngine.play('heal');
-            } else if (id === 'ether') {
-                hero.stasisTimer = 0;
-                hero.mp = Math.min(hero.maxMp, hero.mp + 50);
+            if (id === 'potion') { hero.heal(100); GameState.inventory.potion--; AudioEngine.play('heal'); }
+            else if (id === 'ether') {
+                hero.stasisTimer = 0; hero.mp = Math.min(hero.maxMp, hero.mp + 50);
                 GameState.spawnText(hero.x, hero.y - 24, '+50 MP', '#38bdf8');
-                GameState.inventory.ether--;
-                AudioEngine.play('heal');
+                GameState.inventory.ether--; AudioEngine.play('heal');
             } else if (id === 'phoenix_down') {
                 const fallen = GameState.party.find(p => p.state === 'KO' || p.state === 'DANGER');
-                if (fallen) {
-                    fallen.heal(Math.round(fallen.maxHp * 0.5), true);
-                    GameState.inventory.phoenix_down--;
-                    AudioEngine.play('heal');
-                }
+                if (fallen) { fallen.heal(Math.round(fallen.maxHp * 0.5), true); GameState.inventory.phoenix_down--; AudioEngine.play('heal'); }
             }
         }
         this.close();
