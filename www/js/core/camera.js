@@ -32,7 +32,6 @@ export const Camera = {
     update(dt) {
         const target = GameState.getActiveHero();
         if (!target) return;
-
         this.x += (target.x - this.x) * Math.min(1, dt * 8);
         this.y += (target.y - this.y) * Math.min(1, dt * 8);
         this.clamp();

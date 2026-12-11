@@ -12,7 +12,6 @@ export const PauseMenu = {
         this.overlay = document.createElement('div');
         this.overlay.className = 'modal-overlay';
         ui.appendChild(this.overlay);
-
         const btn = document.getElementById('btnPause');
         if (btn) btn.addEventListener('click', () => this.open());
     },
@@ -32,7 +31,6 @@ export const PauseMenu = {
 
     render() {
         let bodyHtml = '';
-
         if (this.tab === 'party') {
             bodyHtml = GameState.party.map(h => `
                 <div class="ff-card">
@@ -62,23 +60,18 @@ export const PauseMenu = {
                 if (!m) return '';
                 const cur = zId === GameState.currentMapId;
                 return `<button class="ff-item-btn" data-travel="${zId}" ${cur ? 'disabled' : ''}>
-                    <span>${m.name}</span>
-                    <span class="ff-cost">${cur ? 'DI SINI' : 'PINDAH ▶'}</span>
+                    <span>${m.name}</span><span class="ff-cost">${cur ? 'DI SINI' : 'PINDAH ▶'}</span>
                 </button>`;
             }).join('');
         } else if (this.tab === 'settings') {
             bodyHtml = `
-                <button class="ff-item-btn" id="btnTogBgm">
-                    <span>Musik Latar (BGM)</span>
-                    <span class="ff-cost">${AudioEngine.bgmEnabled ? 'ON' : 'OFF'}</span>
-                </button>
-                <button class="ff-item-btn" id="btnTogSfx">
-                    <span>Efek Suara (SFX)</span>
-                    <span class="ff-cost">${AudioEngine.sfxEnabled ? 'ON' : 'OFF'}</span>
-                </button>
+                <button class="ff-item-btn" id="btnTogBgm"><span>Musik Latar (BGM)</span><span class="ff-cost">${AudioEngine.bgmEnabled ? 'ON' : 'OFF'}</span></button>
+                <button class="ff-item-btn" id="btnTogSfx"><span>Efek Suara (SFX)</span><span class="ff-cost">${AudioEngine.sfxEnabled ? 'ON' : 'OFF'}</span></button>
                 <div class="ff-card">
-                    <b>FF1 Remake (Milestone 2)</b><br>
-                    Kontrol: Joystick kiri, tap potret kiri atas untuk switch 4 hero, tombol CMD untuk Tactical Slow-Mo saat bertarung.
+                    <b>Peta Akurat FF1 (M2.5)</b><br>
+                    • Kuning di Minimap: Kota Cornelia (Selatan)<br>
+                    • Putih di Minimap: Kastil Cornelia (Utara Kota)<br>
+                    • Ungu di Minimap: Kuil Chaos (Barat Laut)
                 </div>
             `;
         }
@@ -93,7 +86,7 @@ export const PauseMenu = {
                     <button class="ff-tab ${this.tab === 'party' ? 'active' : ''}" data-tab="party">PARTY</button>
                     <button class="ff-tab ${this.tab === 'save' ? 'active' : ''}" data-tab="save">SAVE</button>
                     <button class="ff-tab ${this.tab === 'travel' ? 'active' : ''}" data-tab="travel">TRAVEL</button>
-                    <button class="ff-tab ${this.tab === 'settings' ? 'active' : ''}" data-tab="settings">AUDIO</button>
+                    <button class="ff-tab ${this.tab === 'settings' ? 'active' : ''}" data-tab="settings">INFO</button>
                 </div>
                 <div class="ff-list">${bodyHtml}</div>
             </div>
@@ -103,31 +96,15 @@ export const PauseMenu = {
         this.overlay.querySelectorAll('.ff-tab').forEach(btn => {
             btn.onclick = () => { this.tab = btn.dataset.tab; AudioEngine.play('menu'); this.render(); };
         });
-
         this.overlay.querySelectorAll('[data-save]').forEach(btn => {
-            btn.onclick = () => {
-                SaveManager.save(btn.dataset.save, GameState);
-                AudioEngine.play('coin');
-                GameState.showToast('Game berhasil disimpan!');
-                this.render();
-            };
+            btn.onclick = () => { SaveManager.save(btn.dataset.save, GameState); AudioEngine.play('coin'); GameState.showToast('Game tersimpan!'); this.render(); };
         });
         this.overlay.querySelectorAll('[data-load]').forEach(btn => {
-            btn.onclick = () => {
-                SaveManager.load(btn.dataset.load, GameState);
-                AudioEngine.play('switch');
-                GameState.showToast('Save game dimuat!');
-                this.close();
-            };
+            btn.onclick = () => { SaveManager.load(btn.dataset.load, GameState); AudioEngine.play('switch'); GameState.showToast('Save dimuat!'); this.close(); };
         });
         this.overlay.querySelectorAll('[data-travel]').forEach(btn => {
-            btn.onclick = () => {
-                AudioEngine.play('warp');
-                GameState.loadMap(btn.dataset.travel);
-                this.close();
-            };
+            btn.onclick = () => { AudioEngine.play('warp'); GameState.loadMap(btn.dataset.travel); this.close(); };
         });
-
         const bgmBtn = this.overlay.querySelector('#btnTogBgm');
         if (bgmBtn) bgmBtn.onclick = () => { AudioEngine.bgmEnabled = !AudioEngine.bgmEnabled; this.render(); };
         const sfxBtn = this.overlay.querySelector('#btnTogSfx');

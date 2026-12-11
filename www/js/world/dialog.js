@@ -45,11 +45,8 @@ export const Dialog = {
     next() {
         AudioEngine.play('menu');
         this.index++;
-        if (this.index >= this.lines.length) {
-            this.close();
-        } else {
-            this.render();
-        }
+        if (this.index >= this.lines.length) this.close();
+        else this.render();
     },
 
     close() {

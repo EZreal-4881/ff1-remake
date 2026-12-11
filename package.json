@@ -1,7 +1,7 @@
 {
   "name": "ff1-remake-ffxv",
-  "version": "0.3.0",
-  "description": "Final Fantasy 1 Remake with FFXV Real-time Combat & Stardew 16-bit Visuals",
+  "version": "0.3.5",
+  "description": "Final Fantasy 1 Remake (Accurate Cornelia Geography) with FFXV Real-time Combat",
   "scripts": {
     "start": "python3 -m http.server 8080 --directory www",
     "cap:add": "npx cap add android",

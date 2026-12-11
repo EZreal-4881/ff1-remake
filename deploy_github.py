@@ -6,7 +6,6 @@ from datetime import datetime
 
 REPO_URL = "https://github.com/EZreal-4881/ff1-remake.git"
 ZIP_NAME = "FF1Remake-Patch-GitHub.zip"
-
 EXCLUDED_DIRS = {".git", "node_modules", "android", "__pycache__"}
 EXCLUDED_EXTS = {".zip", ".pyc"}
 

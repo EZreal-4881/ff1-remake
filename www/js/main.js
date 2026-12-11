@@ -67,9 +67,7 @@ function update(dt) {
     if (GameState.modalOpen) return;
 
     const scaledDt = dt * GameState.timeScale;
-    if (!GameState.tacticalOpen) {
-        Actions.update(scaledDt);
-    }
+    if (!GameState.tacticalOpen) Actions.update(scaledDt);
     AI.update(scaledDt);
     GameState.update(scaledDt);
     Camera.update(dt);
@@ -80,10 +78,8 @@ function render() {
     ctx.save();
     ctx.translate(Math.floor(canvas.width / 2 - Camera.x), Math.floor(canvas.height / 2 - Camera.y));
 
-    // 1. Tilemap & portals
     MapManager.render(ctx);
 
-    // 2. Red Roaming Combat Ring (ala FFXV)
     if (GameState.inCombat && !GameState.mapData?.waveMode) {
         ctx.save();
         ctx.strokeStyle = 'rgba(239, 68, 68, 0.72)';
@@ -95,27 +91,18 @@ function render() {
         ctx.restore();
     }
 
-    // 3. Enemy Telegraphs
     for (const e of GameState.enemies) e.renderTelegraph(ctx);
 
-    // 4. Y-Sorted Renderables (Props, NPCs, Heroes, Enemies)
     const renderList = [];
-    for (const p of (GameState.mapData?.props || [])) {
-        renderList.push({ y: p.y, draw: () => MapManager.renderProp(ctx, p) });
-    }
-    for (const npc of (GameState.mapData?.npcs || [])) {
-        renderList.push({ y: npc.y, draw: () => MapManager.renderNpc(ctx, npc) });
-    }
-    for (const h of GameState.party) {
-        renderList.push({ y: h.y, draw: () => h.render(ctx) });
-    }
+    for (const p of (GameState.mapData?.props || [])) renderList.push({ y: p.y, draw: () => MapManager.renderProp(ctx, p) });
+    for (const npc of (GameState.mapData?.npcs || [])) renderList.push({ y: npc.y, draw: () => MapManager.renderNpc(ctx, npc) });
+    for (const h of GameState.party) renderList.push({ y: h.y, draw: () => h.render(ctx) });
     for (const e of GameState.enemies) {
         if (e.state !== 'DEAD') renderList.push({ y: e.y, draw: () => e.render(ctx) });
     }
     renderList.sort((a, b) => a.y - b.y);
     for (const item of renderList) item.draw();
 
-    // 5. Projectiles & Slash Particles
     for (const pr of GameState.projectiles) {
         ctx.fillStyle = pr.color;
         ctx.beginPath();
@@ -124,10 +111,8 @@ function render() {
     }
     for (const pt of GameState.particles) pt.render(ctx);
 
-    // 6. Stardew Ambient Petals & Lantern Radial Glow
     Lighting.renderWorldEffects(ctx);
 
-    // 7. Floating Numbers
     ctx.font = 'bold 8px monospace';
     ctx.textAlign = 'center';
     for (const ft of GameState.floatingTexts) {
@@ -138,10 +123,8 @@ function render() {
     }
 
     ctx.restore();
-
-    // 8. Screen-level warm/torch atmosphere tint
     Lighting.renderScreenTint(ctx, canvas.width, canvas.height);
-
+    MapManager.renderMiniMap();
     HUD.update();
 }
 

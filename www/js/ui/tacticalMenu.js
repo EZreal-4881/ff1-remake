@@ -1,13 +1,7 @@
 import { GameState, calcDamage } from '../core/state.js';
 import { AudioEngine } from '../core/audio.js';
 import { Camera } from '../core/camera.js';
-
-const SPELLS = [
-    { id: 'fire',     name: 'FIRE (AoE)',    mp: 18, type: 'dmg',  color: '#ff6622', radius: 34, mult: 1.8 },
-    { id: 'blizzard', name: 'BLIZZARD',      mp: 16, type: 'dmg',  color: '#60a5fa', radius: 28, mult: 1.5 },
-    { id: 'thunder',  name: 'THUNDER',       mp: 22, type: 'bolt', color: '#facc15', radius: 20, mult: 2.2 },
-    { id: 'cure',     name: 'CURE (Party)',  mp: 20, type: 'heal', color: '#34eb64', mult: 2.2 }
-];
+import { ALL_SPELLS } from '../data/items.js';
 
 const ITEMS = [
     { id: 'potion',       name: 'POTION (+100 HP)' },
@@ -24,7 +18,6 @@ export const TacticalMenu = {
         this.overlay = document.createElement('div');
         this.overlay.className = 'modal-overlay';
         ui.appendChild(this.overlay);
-
         const btnCmd = document.getElementById('btnTactical');
         if (btnCmd) btnCmd.addEventListener('click', () => this.toggle());
     },
@@ -51,8 +44,10 @@ export const TacticalMenu = {
 
     render() {
         const hero = GameState.getActiveHero();
+        const availableSpells = ALL_SPELLS.filter(s => GameState.learnedSpells.includes(s.id));
+
         const listHtml = this.tab === 'magic'
-            ? SPELLS.map(s => {
+            ? availableSpells.map(s => {
                 const disabled = hero.mp < s.mp || hero.stasisTimer > 0;
                 return `<button class="ff-item-btn" data-action="spell" data-id="${s.id}" ${disabled ? 'disabled' : ''}>
                     <span>${s.name}</span><span class="ff-cost mp">${s.mp} MP</span>
@@ -72,7 +67,7 @@ export const TacticalMenu = {
                     <button class="ff-close" id="btnCloseTac">TUTUP</button>
                 </div>
                 <div class="ff-tabs">
-                    <button class="ff-tab ${this.tab === 'magic' ? 'active' : ''}" data-tab="magic">MAGIC</button>
+                    <button class="ff-tab ${this.tab === 'magic' ? 'active' : ''}" data-tab="magic">MAGIC (${availableSpells.length})</button>
                     <button class="ff-tab ${this.tab === 'item' ? 'active' : ''}" data-tab="item">ITEM</button>
                 </div>
                 <div class="ff-list">${listHtml}</div>
@@ -91,28 +86,36 @@ export const TacticalMenu = {
     execute(action, id) {
         const hero = GameState.getActiveHero();
         if (action === 'spell') {
-            const sp = SPELLS.find(s => s.id === id);
+            const sp = ALL_SPELLS.find(s => s.id === id);
             if (!sp || !hero.spendMp(sp.mp)) return;
+
             if (sp.type === 'heal') {
                 const amt = Math.round((hero.mag + 15) * sp.mult);
                 GameState.party.forEach(p => {
                     if (p.state !== 'KO') { p.heal(amt); GameState.spawnSlashEffect(p.x, p.y - 8, sp.color, 16); }
                 });
                 AudioEngine.play('heal');
+            } else if (sp.type === 'buff') {
+                GameState.party.forEach(p => {
+                    if (p.state !== 'KO') {
+                        p.protectTimer = 18.0;
+                        GameState.spawnSlashEffect(p.x, p.y - 8, sp.color, 15);
+                        GameState.spawnText(p.x, p.y - 26, 'PROTECT!', '#38bdf8');
+                    }
+                });
+                AudioEngine.play('heal');
             } else if (sp.type === 'bolt') {
                 const target = GameState.getNearestEnemy(hero.x, hero.y, 260);
                 if (target) {
-                    const dmg = calcDamage(hero.mag + 14, sp.mult, target.def);
-                    target.takeDamage(dmg);
-                    GameState.spawnSlashEffect(target.x, target.y - 10, sp.color, 22);
+                    target.takeDamage(calcDamage(hero.mag + 14, sp.mult, target.def));
+                    GameState.spawnSlashEffect(target.x, target.y - 10, sp.color, sp.radius);
                     AudioEngine.play('magic');
                     Camera.shake(0.15, 5);
                 }
             } else {
                 const target = GameState.getNearestEnemy(hero.x, hero.y, 260);
                 if (target) {
-                    const dmg = calcDamage(hero.mag + 12, sp.mult, target.def);
-                    GameState.spawnProjectile(hero.x, hero.y - 10, target, 190, sp.color, dmg, sp.radius);
+                    GameState.spawnProjectile(hero.x, hero.y - 10, target, 190, sp.color, calcDamage(hero.mag + 12, sp.mult, target.def), sp.radius);
                     AudioEngine.play('magic');
                 }
             }

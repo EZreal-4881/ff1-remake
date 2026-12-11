@@ -9,8 +9,7 @@ export const Lighting = {
         if (!map) return;
         const w = map.cols * 16;
         const h = map.rows * 16;
-        const count = 20;
-        for (let i = 0; i < count; i++) {
+        for (let i = 0; i < 22; i++) {
             this.ambientParticles.push({
                 x: Math.random() * w,
                 y: Math.random() * h,
@@ -28,7 +27,6 @@ export const Lighting = {
         if (!map) return;
         const w = map.cols * 16;
         const h = map.rows * 16;
-
         for (const p of this.ambientParticles) {
             p.phase += dt * 2.5;
             p.x += (p.vx + Math.sin(p.phase) * 5) * dt;
@@ -41,21 +39,17 @@ export const Lighting = {
     renderWorldEffects(ctx) {
         const map = GameState.mapData;
         if (!map) return;
-
-        // Floating ambient petals / dust
         for (const p of this.ambientParticles) {
             ctx.fillStyle = p.color;
             ctx.fillRect(Math.floor(p.x), Math.floor(p.y), p.size, p.size);
         }
 
-        // Lantern & torch radial glow (additive blending)
         ctx.save();
         ctx.globalCompositeOperation = 'lighter';
         const flicker = 0.92 + Math.sin(performance.now() * 0.012) * 0.08;
         for (const prop of (map.props || [])) {
             if (prop.type !== 'lantern') continue;
-            const lx = prop.x;
-            const ly = prop.y - 14;
+            const lx = prop.x, ly = prop.y - 14;
             const radius = (map.ambient === 'castle_torch' ? 46 : 32) * flicker;
             const grad = ctx.createRadialGradient(lx, ly, 2, lx, ly, radius);
             grad.addColorStop(0, 'rgba(255, 210, 110, 0.34)');
@@ -76,8 +70,7 @@ export const Lighting = {
             ctx.fillStyle = 'rgba(18, 20, 48, 0.24)';
             ctx.fillRect(0, 0, width, height);
         } else {
-            // Warm golden Stardew sunlit atmosphere
-            ctx.fillStyle = 'rgba(255, 214, 130, 0.07)';
+            ctx.fillStyle = 'rgba(255, 214, 130, 0.06)';
             ctx.fillRect(0, 0, width, height);
         }
         ctx.restore();

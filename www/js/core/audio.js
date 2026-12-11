@@ -2,7 +2,7 @@ export const AudioEngine = {
     ctx: null,
     sfxEnabled: true,
     bgmEnabled: true,
-    bgmMode: 'town',
+    bgmMode: 'overworld',
     bgmTimer: null,
     bgmStep: 0,
 
@@ -16,9 +16,7 @@ export const AudioEngine = {
     },
 
     _startCtx() {
-        if (!this.ctx) {
-            this.ctx = new (window.AudioContext || window.webkitAudioContext)();
-        }
+        if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
         if (this.ctx.state === 'suspended') this.ctx.resume();
     },
 
@@ -32,9 +30,10 @@ export const AudioEngine = {
     startBgmLoop() {
         if (this.bgmTimer) return;
         const melodies = {
-            town:   [261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 293.7, 392.0],
-            castle: [220.0, 261.6, 329.6, 293.7, 261.6, 246.9, 220.0, 196.0],
-            battle: [329.6, 329.6, 392.0, 440.0, 392.0, 349.2, 329.6, 293.7]
+            overworld: [261.6, 293.7, 329.6, 392.0, 440.0, 392.0, 329.6, 293.7],
+            town:      [261.6, 329.6, 392.0, 523.3, 392.0, 329.6, 293.7, 392.0],
+            castle:    [220.0, 261.6, 329.6, 293.7, 261.6, 246.9, 220.0, 196.0],
+            battle:    [329.6, 329.6, 392.0, 440.0, 392.0, 349.2, 329.6, 293.7]
         };
 
         this.bgmTimer = setInterval(() => {
@@ -48,7 +47,7 @@ export const AudioEngine = {
             const gain = this.ctx.createGain();
             osc.type = this.bgmMode === 'battle' ? 'triangle' : 'sine';
             osc.frequency.setValueAtTime(freq, now);
-            const vol = this.bgmMode === 'battle' ? 0.032 : 0.025;
+            const vol = this.bgmMode === 'battle' ? 0.032 : 0.024;
             gain.gain.setValueAtTime(vol, now);
             gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
             osc.connect(gain);
